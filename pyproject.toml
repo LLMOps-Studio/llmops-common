@@ -1,0 +1,46 @@
+[project]
+name = "llmops-common"
+version = "0.1.0"
+description = "Shared LLMOps SDK for all labs"
+requires-python = ">=3.11"
+authors = [
+  { name = "Muhammet Ali Varlik", email = "iletisim.muhammetalivarlik@gmail.com" }
+]
+
+dependencies = [
+  "pydantic>=2.0",
+  "python-dotenv",
+  "numpy",
+  "pandas",
+  "requests",
+  "mlflow>=2.15,<3",
+  "chromadb==0.5.3",
+  "langchain>=0.3,<0.4",
+  "langgraph>=0.2,<0.3",
+  "langchain-text-splitters>=0.2.0",
+  "posthog>=2.4.0,<6.0.0",
+  "tqdm",
+  "pyarrow"
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "ruff",
+  "black",
+  "mypy"
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.black]
+line-length = 88
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

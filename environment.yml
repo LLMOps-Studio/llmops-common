@@ -1,0 +1,23 @@
+name: llmops-common
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python=3.11
+  - pip
+  - git
+  - curl
+  - jq
+
+  # ML / data tooling base
+  - numpy
+  - pandas
+  - scipy
+  - pyarrow
+
+  # vector + ML infra helpers
+  - faiss-cpu
+  
+  - pip:
+    - posthog>=2.4.0,<6.0.0
