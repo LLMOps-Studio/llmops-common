@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Aynı PR'a art arda push yapılırsa önceki koşuları iptal et (runner dakikası tasarrufu)
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+          cache-dependency-path: pyproject.toml
+
+      - name: Install package (editable) + dev dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Lint (ruff)
+        run: ruff check src/ tests/
+
+      - name: Format check (black)
+        run: black --check src/ tests/
+
+      # NOT: Bu paket henüz tip anotasyonlarını her yerde tam kullanmıyor.
+      # mypy'yi şimdilik bilgilendirici (non-blocking) tutuyoruz; ileride
+      # tip kapsamı olgunlaştıkça `|| true` kaldırılıp zorunlu hale getirilebilir.
+      - name: Type check (mypy, informational)
+        run: mypy src/ || true
+
+      # ÖNEMLİ: tests/ altındaki tüm testler llmops_common client/logger/evaluator
+      # sınıflarını unittest.mock ile stub'lıyor. Bu job GERÇEK bir Ollama, Chroma
+      # veya MLflow servisine bağlanmaz — GPU'suz, GitHub-hosted runner'da çalışır.
+      - name: Run unit tests
+        run: pytest tests/ -v --tb=short
+
+      - name: Build package (sanity check)
+        run: |
+          pip install build
+          python -m build
