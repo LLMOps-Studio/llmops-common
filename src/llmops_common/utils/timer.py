@@ -1,13 +1,14 @@
 import time
+from collections.abc import Generator
 from contextlib import contextmanager
-from typing import Generator
+
 
 @contextmanager
 def timing_context() -> Generator[dict, None, None]:
     """
     Context manager to precisely measure block execution latency.
     Useful for benchmarking feature engineering, embedding generation, and LLM inference.
-    
+
     Usage:
         with timing_context() as timer:
             # Code to benchmark

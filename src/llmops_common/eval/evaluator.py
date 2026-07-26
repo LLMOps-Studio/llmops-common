@@ -1,15 +1,16 @@
-import json
 import re
-from typing import Dict, Any, Optional
+
 from llmops_common.client.ollama_client import OllamaClient
 from llmops_common.config.settings import settings
+
 
 class LLMEvaluator:
     """
     LLM-as-a-Judge evaluator to compute RAG and Prompt metrics locally.
     Measures Faithfulness and Relevance using the shared OllamaClient.
     """
-    def __init__(self, client: OllamaClient, judge_model: Optional[str] = None):
+
+    def __init__(self, client: OllamaClient, judge_model: str | None = None):
         self.client = client
         # Fallback to global model setting if specialized judge model is omitted
         self.judge_model = judge_model or settings.OLLAMA_DEFAULT_MODEL
@@ -20,11 +21,13 @@ class LLMEvaluator:
             match = re.search(r'"score"\s*:\s*([0-1](?:\.\d+)?)', response_text)
             if match:
                 return float(match.group(1))
-            numbers = re.findall(r'0\.\d+|1\.0|0', response_text)
+            numbers = re.findall(r"0\.\d+|1\.0|0", response_text)
             if numbers:
                 return min(max(float(numbers[0]), 0.0), 1.0)
             return 0.0
-        except Exception:
+        # Judge output is unstructured text; any parse failure should degrade to
+        # 0.0, not crash the caller.
+        except Exception:  # noqa: BLE001
             return 0.0
 
     def evaluate_faithfulness(self, context: str, response: str) -> float:
