@@ -20,7 +20,8 @@ dependencies = [
   "langchain-text-splitters>=0.2.0",
   "posthog>=2.4.0,<6.0.0",
   "tqdm",
-  "pyarrow"
+  "pyarrow",
+  "prometheus-fastapi-instrumentator>=7.0.0"
 ]
 
 [project.optional-dependencies]
