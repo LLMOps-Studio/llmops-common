@@ -4,12 +4,13 @@
 
 ![Status](https://img.shields.io/badge/Status-Active-brightgreen)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-19%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-21%20passing-brightgreen)
 
 ---
 
 ## Recent Updates
 
+- **2026-07** — Added `observability/instrumentation.py`'s `instrument_app()` — a one-line Prometheus instrumentation helper every lab calls to expose real `/metrics`, feeding `llmops-platform`'s Prometheus/Grafana stack.
 - **2026-07** — Added the `BaseLLMClient` abstract interface; `OllamaClient` and `OpenAIClient` now share the same contract, selected at runtime via `get_llm_client()` and the `LLM_PROVIDER` env var.
 - **2026-07** — Added `ui/tokens.json` + `inject_theme()` so every lab shares the same color/theme contract.
 - **2026-07** — Fixed a `ChromaClient` port inconsistency and pinned a `posthog` version mismatch that was throwing telemetry errors.
@@ -68,6 +69,10 @@ flowchart LR
         ConsoleTracer["console_tracer (trace_span decorator)"]
     end
 
+    subgraph Observability["observability/"]
+        InstrumentApp["instrument_app() (Prometheus /metrics)"]
+    end
+
     subgraph Config["config/"]
         Settings["Settings (pydantic, centralized env management)"]
     end
@@ -87,11 +92,13 @@ flowchart LR
     LabApp --> Eval
     LabApp --> Logging
     LabApp --> UI
+    LabApp --> Observability
 
     style Client fill:#1e293b,stroke:#3B82F6,color:#fff
     style Vectorstore fill:#1e293b,stroke:#F97316,color:#fff
     style Eval fill:#1e293b,stroke:#8B5CF6,color:#fff
     style Logging fill:#1e293b,stroke:#10B981,color:#fff
+    style Observability fill:#1e293b,stroke:#EAB308,color:#fff
 ```
 
 ---
@@ -140,6 +147,33 @@ Both scores are extracted from the judge model's JSON output via `_parse_score` 
 
 The `trace_span` decorator in `console_tracer.py` prints when a function starts/finishes and how long it took. This is **not** a real distributed tracing system (like Langfuse) — it's deliberately kept simple, and once Review Lab's real Langfuse integration lands, a sibling `langfuse_tracer.py` module will be added alongside it.
 
+### `observability/` — one-line Prometheus instrumentation
+
+**Problem:** `llmops-platform`'s Prometheus/Grafana stack can only show real
+data if every lab actually exposes a `/metrics` endpoint — but re-wiring
+`prometheus_client`/`prometheus-fastapi-instrumentator` by hand in every lab
+means five slightly different implementations instead of one shared
+convention.
+
+**Solution:** `instrument_app()` wraps
+`prometheus_fastapi_instrumentator.Instrumentator` — one call, added once in
+each lab's FastAPI app:
+
+```python
+from fastapi import FastAPI
+from llmops_common.observability.instrumentation import instrument_app
+
+app = FastAPI()
+instrument_app(app)
+```
+
+This gives the app standard HTTP metrics (request count, latency
+histogram, in-progress requests) and a real `/metrics` endpoint for free,
+scraped by `llmops-platform`'s Prometheus over the Docker network. A lab
+that wants its own domain-specific metrics (e.g. schema-lab's extraction
+success rate) still defines those separately with `prometheus_client`
+alongside this — `instrument_app()` only covers the generic HTTP layer.
+
 ### `config/` — centralized settings management
 
 `Settings` (a pydantic `BaseModel`) manages every service address (Ollama host, Chroma port, MLflow URI) from one place. It reads from `.env`; no lab hardcodes its own port number.
@@ -157,7 +191,7 @@ Every test (`tests/`) mocks its dependencies with **`unittest.mock`** — no tes
 ```bash
 pip install -e ".[dev]"
 pytest tests/ -v
-# 19 passed
+# 21 passed
 ```
 
 ---
