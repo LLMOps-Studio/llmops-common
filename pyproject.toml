@@ -21,7 +21,8 @@ dependencies = [
   "posthog>=2.4.0,<6.0.0",
   "tqdm",
   "pyarrow",
-  "prometheus-fastapi-instrumentator>=7.0.0"
+  "prometheus-fastapi-instrumentator>=7.0.0",
+  "scipy>=1.11"
 ]
 
 [project.optional-dependencies]
