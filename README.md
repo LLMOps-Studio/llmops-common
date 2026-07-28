@@ -4,12 +4,14 @@
 
 ![Status](https://img.shields.io/badge/Status-Active-brightgreen)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-21%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-56%20passing-brightgreen)
 
 ---
 
 ## Recent Updates
 
+- **2026-07** — Added `eval/validate_judge.py` — Cohen's kappa between `LLMEvaluator`'s judge scores and real human labels, plus a sample → label → report CLI workflow (`scripts/validate_judge_labeling.py`). See [`docs/judge_validation.md`](docs/judge_validation.md).
+- **2026-07** — Added `stats/` — a Wilson score interval, a paired McNemar's test, and a Holm-Bonferroni correction, so proportion metrics and model-vs-model comparisons across labs stop being reported as bare percentages with no interval or significance test.
 - **2026-07** — Added `observability/instrumentation.py`'s `instrument_app()` — a one-line Prometheus instrumentation helper every lab calls to expose real `/metrics`, feeding `llmops-platform`'s Prometheus/Grafana stack.
 - **2026-07** — Added the `BaseLLMClient` abstract interface; `OllamaClient` and `OpenAIClient` now share the same contract, selected at runtime via `get_llm_client()` and the `LLM_PROVIDER` env var.
 - **2026-07** — Added `ui/tokens.json` + `inject_theme()` so every lab shares the same color/theme contract.
@@ -136,6 +138,8 @@ This is the backbone of a **"tailor to the job posting"** strategy: if a posting
 - **Relevance:** does the generated response actually answer the question asked, or does it drift off-topic?
 
 Both scores are extracted from the judge model's JSON output via `_parse_score` (regex-based) and normalized to 0–1.
+
+**Is the judge itself trustworthy?** `eval/validate_judge.py` computes Cohen's kappa between the judge's scores and real human labels, so "the judge said 0.9" can be backed by an actual agreement statistic instead of trusted on faith. See [`docs/judge_validation.md`](docs/judge_validation.md) for the full sample → label → report workflow (and `scripts/validate_judge_labeling.py` for the CLI that runs it).
 
 ### `logging/` — why MLflow?
 
