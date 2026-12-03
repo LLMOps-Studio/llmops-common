@@ -50,25 +50,3 @@ class BaseLLMClient(ABC):
         Returns:
             The generated text string for the latest turn.
         """
-
-
-def auth_headers(api_key: str | None = None) -> dict[str, str]:
-    """Return the gateway Authorization header, or {} when no key is set.
-
-    The key comes from ``LLM_API_KEY``. Both the Ollama-format and the
-    OpenAI-format clients send it, so every call through the gateway is
-    linked to one team or agent.
-    """
-    from llmops_common.config.settings import settings
-
-    key = api_key if api_key is not None else settings.LLM_API_KEY
-    return {"Authorization": f"Bearer {key}"} if key else {}
-
-
-def langchain_ollama_kwargs() -> dict:
-    """Keyword arguments for ``langchain_ollama.ChatOllama`` behind the gateway.
-
-    Usage: ``ChatOllama(model=..., base_url=OLLAMA_HOST, **langchain_ollama_kwargs())``.
-    """
-    headers = auth_headers()
-    return {"client_kwargs": {"headers": headers}} if headers else {}

@@ -4,7 +4,8 @@ import requests
 
 from llmops_common.config.settings import settings
 
-from .base import BaseLLMClient, auth_headers
+from .auth import GatewayAuth
+from .base import BaseLLMClient
 
 
 class OllamaClient(BaseLLMClient):
@@ -29,7 +30,7 @@ class OllamaClient(BaseLLMClient):
         self.tags_endpoint = f"{self.host}/api/tags"
         self.pull_endpoint = f"{self.host}/api/pull"
 
-        self.headers = auth_headers()
+        self.headers = GatewayAuth.headers()
 
         self.default_options = {
             "temperature": 0.7,

@@ -126,12 +126,12 @@ def test_factory_gateway(monkeypatch):
 
 
 def test_langchain_kwargs(monkeypatch):
-    from llmops_common.client.base import langchain_ollama_kwargs
+    from llmops_common.client.auth import GatewayAuth
     from llmops_common.config.settings import settings
 
     monkeypatch.setattr(settings, "LLM_API_KEY", "")
-    assert langchain_ollama_kwargs() == {}
+    assert GatewayAuth.langchain_ollama_kwargs() == {}
     monkeypatch.setattr(settings, "LLM_API_KEY", "k")
-    assert langchain_ollama_kwargs() == {
+    assert GatewayAuth.langchain_ollama_kwargs() == {
         "client_kwargs": {"headers": {"Authorization": "Bearer k"}}
     }
