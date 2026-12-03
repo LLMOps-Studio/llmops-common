@@ -19,9 +19,9 @@ def get_llm_client() -> BaseLLMClient:
 
     if provider == "ollama":
         return OllamaClient()
-    elif provider == "openai":
+    if provider in ("openai", "gateway"):
         return OpenAIClient()
-    else:
-        raise ValueError(
-            f"Unsupported LLM_PROVIDER: '{provider}'. Valid options are 'ollama' or 'openai'."
-        )
+    raise ValueError(
+        f"Unsupported LLM_PROVIDER: '{provider}'. "
+        "Valid options are 'ollama', 'openai' or 'gateway'."
+    )
