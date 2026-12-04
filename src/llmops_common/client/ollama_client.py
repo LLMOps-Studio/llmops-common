@@ -4,6 +4,7 @@ import requests
 
 from llmops_common.config.settings import settings
 
+from .auth import GatewayAuth
 from .base import BaseLLMClient
 
 
@@ -29,6 +30,8 @@ class OllamaClient(BaseLLMClient):
         self.tags_endpoint = f"{self.host}/api/tags"
         self.pull_endpoint = f"{self.host}/api/pull"
 
+        self.headers = GatewayAuth.headers()
+
         self.default_options = {
             "temperature": 0.7,
             "num_ctx": 2048,
@@ -38,7 +41,9 @@ class OllamaClient(BaseLLMClient):
     def get_available_models(self) -> list[str]:
         """Dynamically fetches the list of downloaded models from the Ollama registry."""
         try:
-            response = requests.get(self.tags_endpoint, timeout=10)
+            response = requests.get(
+                self.tags_endpoint, headers=self.headers, timeout=10
+            )
             response.raise_for_status()
             models = response.json().get("models", [])
             return [m["name"] for m in models]
@@ -55,8 +60,10 @@ class OllamaClient(BaseLLMClient):
 
         payload = {"name": model_name, "stream": False}
         try:
-            # Model indirme uzun sürebileceği için timeout yüksek tutuldu
-            response = requests.post(self.pull_endpoint, json=payload, timeout=1200)
+            # A model download can take a long time.
+            response = requests.post(
+                self.pull_endpoint, json=payload, headers=self.headers, timeout=1200
+            )
             return response.status_code == 200
         except requests.exceptions.RequestException as e:
             print(f"[OllamaClient Error] Failed to pull model {model_name}: {e}")
@@ -87,7 +94,10 @@ class OllamaClient(BaseLLMClient):
 
         try:
             response = requests.post(
-                self.generate_endpoint, json=payload, timeout=self.timeout
+                self.generate_endpoint,
+                json=payload,
+                headers=self.headers,
+                timeout=self.timeout,
             )
             if response.status_code == 404:
                 raise RuntimeError(
@@ -120,7 +130,10 @@ class OllamaClient(BaseLLMClient):
 
         try:
             response = requests.post(
-                self.chat_endpoint, json=payload, timeout=self.timeout
+                self.chat_endpoint,
+                json=payload,
+                headers=self.headers,
+                timeout=self.timeout,
             )
             response.raise_for_status()
             return response.json().get("message", {}).get("content", "")
@@ -135,7 +148,9 @@ class OllamaClient(BaseLLMClient):
         """
         payload = {"model": model_name, "keep_alive": 0}
         try:
-            response = requests.post(self.generate_endpoint, json=payload, timeout=10)
+            response = requests.post(
+                self.generate_endpoint, json=payload, headers=self.headers, timeout=10
+            )
             return response.status_code == 200
         except requests.exceptions.RequestException:
             print(
