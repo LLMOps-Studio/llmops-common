@@ -21,9 +21,10 @@ Rules:
 from collections.abc import Mapping, Sequence
 
 from .gate_models import CheckResult, GateDecision, Verdict
+from .models import McNemarResult
 from .percentiles import Percentiles
-from .proportions import wilson_score_interval
-from .significance import McNemarResult, holm_correction, mcnemar_test
+from .proportions import WilsonScore
+from .significance import HolmCorrection, McNemarTest
 
 
 class ReleaseGate:
@@ -40,6 +41,8 @@ class ReleaseGate:
         self.min_n_rate = min_n_rate
         self.min_n_latency = min_n_latency
         self.min_n_paired = min_n_paired
+        self._mcnemar = McNemarTest()
+        self._holm = HolmCorrection(alpha)
 
     def rate(
         self, name: str, successes: int, total: int, min_ci_lower: float
@@ -49,7 +52,7 @@ class ReleaseGate:
             return self._not_enough_data(
                 name, "rate", total, min_ci_lower, self.min_n_rate
             )
-        interval = wilson_score_interval(successes, total, self.confidence)
+        interval = WilsonScore.interval(successes, total, self.confidence)
         passed = interval.lower >= min_ci_lower
         return CheckResult(
             name=name,
@@ -114,9 +117,9 @@ class ReleaseGate:
                     self.min_n_paired,
                 )
             else:
-                tested[metric] = mcnemar_test(base, cand)
+                tested[metric] = self._mcnemar.run(base, cand)
 
-        holm = holm_correction([r.p_value for r in tested.values()], self.alpha)
+        holm = self._holm.apply([test.p_value for test in tested.values()])
         for (metric, test), p_adjusted, rejected in zip(
             tested.items(), holm.adjusted_p_values, holm.rejected, strict=True
         ):
