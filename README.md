@@ -10,6 +10,7 @@
 
 ## Recent Updates
 
+- **2026-12** — The release gate compares a candidate with its baseline by a non-inferiority test. `stats/paired.py` gives Newcombe's score interval for the difference of two paired rates. A metric passes when the one-sided lower bound is at least `-margin`. A metric whose interval is too wide gives `NOT_ENOUGH_DATA` and `n_needed`, the approximate number of items that is enough. Metrics combine by intersection-union; Holm stays for leaderboards. `LLMEvaluator.usage` counts the calls, time and tokens of the judge model.
 - **2026-12** — Removed `ui/` (`tokens.json`, `inject_theme()`). The labs have no Streamlit apps now: the React UI in `llmops-studio-ui` is the only UI and keeps the design tokens.
 - **2026-07** — Added `eval/validate_judge.py` — Cohen's kappa between `LLMEvaluator`'s judge scores and real human labels, plus a sample → label → report CLI workflow (`scripts/validate_judge_labeling.py`). See [`docs/judge_validation.md`](docs/judge_validation.md).
 - **2026-07** — Added `stats/` — a Wilson score interval, a paired McNemar's test, and a Holm-Bonferroni correction, so proportion metrics and model-vs-model comparisons across labs stop being reported as bare percentages with no interval or significance test.
