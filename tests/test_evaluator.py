@@ -2,6 +2,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from llmops_common.client.models import TokenUsage
 from llmops_common.client.ollama_client import OllamaClient
 from llmops_common.eval.evaluator import LLMEvaluator
 
@@ -58,3 +59,20 @@ def test_evaluate_relevance_success(mock_ollama_client, llm_evaluator):
 
     assert score == 0.1
     mock_ollama_client.generate.assert_called_once()
+
+
+def test_judge_calls_are_counted_apart(mock_ollama_client):
+    """Each judge call adds its time and tokens to the judge usage."""
+    mock_ollama_client.generate.return_value = '{"score": 1.0}'
+    mock_ollama_client.last_usage = TokenUsage(prompt_tokens=120, completion_tokens=8)
+    evaluator = LLMEvaluator(client=mock_ollama_client, judge_model="judge:1b")
+
+    evaluator.evaluate_faithfulness(context="c", response="r")
+    evaluator.evaluate_relevance(query="q", response="r")
+    usage = evaluator.reset_usage()
+
+    assert usage.model == "judge:1b"
+    assert usage.calls == 2
+    assert len(usage.latencies_s) == 2
+    assert (usage.prompt_tokens, usage.completion_tokens) == (240, 16)
+    assert evaluator.usage.calls == 0

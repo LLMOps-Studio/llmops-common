@@ -1,5 +1,8 @@
+import random
+
 import pytest
 
+from llmops_common.stats.paired import PairedDifference
 from llmops_common.stats.proportions import WilsonScore
 from llmops_common.stats.significance import HolmCorrection, McNemarTest
 
@@ -142,3 +145,40 @@ class TestDeprecatedAliases:
         assert wilson_score_interval(95, 100) == WilsonScore.interval(95, 100)
         assert format_proportion_with_ci(95, 100) == WilsonScore.format(95, 100)
         assert mcnemar_test([True, False], [False, True]).method == "exact"
+
+
+class TestPairedDifference:
+    def test_interval_counts_the_cells(self):
+        baseline = [True] * 30 + [True] * 6 + [False] * 2 + [False] * 12
+        candidate = [True] * 30 + [False] * 6 + [True] * 2 + [False] * 12
+        interval = PairedDifference.interval(baseline, candidate)
+
+        assert (interval.both, interval.baseline_only) == (30, 6)
+        assert (interval.candidate_only, interval.neither) == (2, 12)
+        assert interval.difference == pytest.approx(-4 / 50)
+        assert -1 <= interval.lower < interval.difference < interval.upper <= 1
+
+    def test_interval_covers_the_true_difference(self):
+        # Simulated pairs: P(baseline) = 0.8, P(candidate) = 0.75.
+        rng = random.Random(1)
+        hits = 0
+        for _ in range(1000):
+            baseline, candidate = [], []
+            for _ in range(60):
+                base = rng.random() < 0.8
+                cand = rng.random() < (0.9 if base else 0.15)
+                baseline.append(base)
+                candidate.append(cand)
+            interval = PairedDifference.interval(baseline, candidate)
+            hits += interval.lower <= -0.05 <= interval.upper
+        assert 0.93 <= hits / 1000 <= 0.97
+
+    def test_needed_n_is_none_when_worse_than_the_margin(self):
+        interval = PairedDifference.interval([True] * 40, [False] * 10 + [True] * 30)
+        assert PairedDifference.needed_n(interval, 0.05) is None
+
+    def test_bad_input(self):
+        with pytest.raises(ValueError):
+            PairedDifference.interval([], [])
+        with pytest.raises(ValueError):
+            PairedDifference.interval([True], [True, False])

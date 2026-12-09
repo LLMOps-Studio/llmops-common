@@ -6,6 +6,7 @@ from llmops_common.config.settings import settings
 
 from .auth import GatewayAuth
 from .base import BaseLLMClient
+from .models import TokenUsage
 
 
 class OllamaClient(BaseLLMClient):
@@ -31,6 +32,8 @@ class OllamaClient(BaseLLMClient):
         self.pull_endpoint = f"{self.host}/api/pull"
 
         self.headers = GatewayAuth.headers()
+        # Tokens of the latest generate() call.
+        self.last_usage: TokenUsage | None = None
 
         self.default_options = {
             "temperature": 0.7,
@@ -104,7 +107,12 @@ class OllamaClient(BaseLLMClient):
                     f"Model '{target_model}' not found in the local Ollama registry."
                 )
             response.raise_for_status()
-            return response.json().get("response", "")
+            body = response.json()
+            self.last_usage = TokenUsage(
+                prompt_tokens=body.get("prompt_eval_count"),
+                completion_tokens=body.get("eval_count"),
+            )
+            return body.get("response", "")
         except requests.exceptions.RequestException as e:
             print(f"[OllamaClient Error] Generation failed: {e}")
             raise
