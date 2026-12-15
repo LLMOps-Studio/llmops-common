@@ -10,6 +10,7 @@
 
 ## Recent Updates
 
+- **2026-12** — Removed `ui/` (`tokens.json`, `inject_theme()`). The labs have no Streamlit apps now: the React UI in `llmops-studio-ui` is the only UI and keeps the design tokens.
 - **2026-07** — Added `eval/validate_judge.py` — Cohen's kappa between `LLMEvaluator`'s judge scores and real human labels, plus a sample → label → report CLI workflow (`scripts/validate_judge_labeling.py`). See [`docs/judge_validation.md`](docs/judge_validation.md).
 - **2026-07** — Added `stats/` — a Wilson score interval, a paired McNemar's test, and a Holm-Bonferroni correction, so proportion metrics and model-vs-model comparisons across labs stop being reported as bare percentages with no interval or significance test.
 - **2026-07** — Added `observability/instrumentation.py`'s `instrument_app()` — a one-line Prometheus instrumentation helper every lab calls to expose real `/metrics`, feeding `llmops-platform`'s Prometheus/Grafana stack.
@@ -79,21 +80,15 @@ flowchart LR
         Settings["Settings (pydantic, centralized env management)"]
     end
 
-    subgraph UI["ui/"]
-        Tokens["tokens.json"]
-        InjectTheme["inject_theme()"]
-    end
-
     Evaluator -->|queries the LLM to score| Factory
     MLflowLogger -.reads.-> Config
     Ollama -.reads.-> Config
     Chroma -.reads.-> Config
 
-    LabApp["Any Lab (app.py)"] --> Client
+    LabApp["Any Lab (api.py)"] --> Client
     LabApp --> Vectorstore
     LabApp --> Eval
     LabApp --> Logging
-    LabApp --> UI
     LabApp --> Observability
 
     style Client fill:#1e293b,stroke:#3B82F6,color:#fff
@@ -181,10 +176,6 @@ alongside this — `instrument_app()` only covers the generic HTTP layer.
 ### `config/` — centralized settings management
 
 `Settings` (a pydantic `BaseModel`) manages every service address (Ollama host, Chroma port, MLflow URI) from one place. It reads from `.env`; no lab hardcodes its own port number.
-
-### `ui/` — a shared design language
-
-`tokens.json` assigns each lab a brand color (RAG Benchmark Lab → blue, PromptOps → purple, etc.). `inject_theme(lab_name)` injects that color as CSS into a Streamlit page. This means that if the stack later moves from Streamlit to React/Vue, the same token file can be carried over 1:1 into component design.
 
 ---
 
