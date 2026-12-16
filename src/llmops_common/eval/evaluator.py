@@ -1,7 +1,10 @@
 import re
+import time
 
 from llmops_common.client.ollama_client import OllamaClient
 from llmops_common.config.settings import settings
+
+from .models import JudgeUsage
 
 
 class LLMEvaluator:
@@ -14,6 +17,23 @@ class LLMEvaluator:
         self.client = client
         # Fallback to global model setting if specialized judge model is omitted
         self.judge_model = judge_model or settings.OLLAMA_DEFAULT_MODEL
+        self.usage = JudgeUsage(model=self.judge_model)
+
+    def reset_usage(self) -> JudgeUsage:
+        """Returns the usage so far and starts a new count."""
+        usage, self.usage = self.usage, JudgeUsage(model=self.judge_model)
+        return usage
+
+    def _judge(self, prompt: str) -> str:
+        started = time.perf_counter()
+        text = self.client.generate(prompt=prompt, model=self.judge_model)
+        self.usage.calls += 1
+        self.usage.latencies_s.append(time.perf_counter() - started)
+        tokens = getattr(self.client, "last_usage", None)
+        if tokens is not None:
+            self.usage.prompt_tokens += tokens.prompt_tokens or 0
+            self.usage.completion_tokens += tokens.completion_tokens or 0
+        return text
 
     def _parse_score(self, response_text: str) -> float:
         """Extracts a numeric score between 0.0 and 1.0 from the judge's text output."""
@@ -45,7 +65,7 @@ class LLMEvaluator:
             "score": 0.0 to 1.0
         }}
         """
-        judge_response = self.client.generate(prompt=prompt, model=self.judge_model)
+        judge_response = self._judge(prompt)
         return self._parse_score(judge_response)
 
     def evaluate_relevance(self, query: str, response: str) -> float:
@@ -62,5 +82,5 @@ class LLMEvaluator:
             "score": 0.0 to 1.0
         }}
         """
-        judge_response = self.client.generate(prompt=prompt, model=self.judge_model)
+        judge_response = self._judge(prompt)
         return self._parse_score(judge_response)

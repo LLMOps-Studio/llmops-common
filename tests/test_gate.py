@@ -37,36 +37,64 @@ def test_latency_p95(gate):
     assert gate.latency("lat", [0.5] * 5, 2.0).verdict is Verdict.NOT_ENOUGH_DATA
 
 
-def test_candidate_significantly_worse_fails(gate):
+def test_candidate_worse_than_the_margin_fails(gate):
     baseline = [True] * 60
     candidate = [False] * 20 + [True] * 40
     (result,) = gate.non_inferiority({"exact": baseline}, {"exact": candidate})
     assert result.verdict is Verdict.FAIL
-    assert result.details["direction"] == "worse"
+    assert result.threshold == -0.05
+    assert result.details["difference"] == pytest.approx(-1 / 3)
+    assert result.details["n_needed"] is None
+    assert result.details["mcnemar_p_value"] < 0.001
 
 
-def test_candidate_better_is_not_a_failure(gate):
+def test_candidate_better_passes(gate):
     baseline = [False] * 20 + [True] * 40
     candidate = [True] * 60
     (result,) = gate.non_inferiority({"exact": baseline}, {"exact": candidate})
     assert result.verdict is Verdict.PASS
+    assert result.observed == result.details["ci_lower"] > -0.05
 
 
-def test_holm_applies_across_metrics(gate):
-    baseline = [True] * 40
-    # 6 discordant pairs: exact p ~ 0.03 alone, but not after Holm with 2 metrics.
-    candidate = [False] * 6 + [True] * 34
-    single = gate.non_inferiority({"a": baseline}, {"a": candidate})
-    double = gate.non_inferiority(
-        {"a": baseline, "b": baseline}, {"a": candidate, "b": candidate}
+def test_equal_versions_need_enough_items(gate):
+    # 40 equal pairs cannot show "at most 5 points worse" at 95 %.
+    (small,) = gate.non_inferiority({"a": [True] * 40}, {"a": [True] * 40})
+    assert small.verdict is Verdict.NOT_ENOUGH_DATA
+    # z^2 (1 - margin) / margin with z = 1.645: about 52 items.
+    assert small.details["n_needed"] == 52
+    (large,) = gate.non_inferiority({"a": [True] * 60}, {"a": [True] * 60})
+    assert large.verdict is Verdict.PASS
+
+
+def test_metrics_combine_by_intersection_union(gate):
+    same = [True] * 200
+    worse = [False] * 30 + [True] * 170
+    results = gate.non_inferiority(
+        {"a": same, "b": same, "c": same}, {"a": same, "b": worse, "c": same}
     )
-    assert single[0].verdict is Verdict.FAIL
-    assert all(result.verdict is Verdict.PASS for result in double)
+    assert [result.verdict for result in results] == [
+        Verdict.PASS,
+        Verdict.FAIL,
+        Verdict.PASS,
+    ]
+    assert ReleaseGate.decide(results).verdict is Verdict.FAIL
+
+
+def test_margin_moves_the_line():
+    baseline = [True] * 200
+    candidate = [False] * 6 + [True] * 194  # 3 points worse
+    strict = ReleaseGate(margin=0.01).non_inferiority({"a": baseline}, {"a": candidate})
+    loose = ReleaseGate(margin=0.10).non_inferiority({"a": baseline}, {"a": candidate})
+    assert strict[0].verdict is Verdict.FAIL
+    assert loose[0].verdict is Verdict.PASS
+    with pytest.raises(ValueError):
+        ReleaseGate(margin=1.0)
 
 
 def test_paired_small_n_and_length_mismatch(gate):
     (result,) = gate.non_inferiority({"a": [True] * 5}, {"a": [True] * 5})
     assert result.verdict is Verdict.NOT_ENOUGH_DATA
+    assert result.details["min_n"] == 30
     with pytest.raises(ValueError):
         gate.non_inferiority({"a": [True] * 40}, {"a": [True] * 39})
 

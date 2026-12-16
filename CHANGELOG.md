@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.1.0 (Stage 1: one person, one agent)
+
+### Added
+- `stats/paired.py`: the Newcombe interval of a paired difference of rates.
+- `LLMEvaluator.usage`: calls, time and tokens of the judge.
+
+### Changed
+- `non_inferiority` takes a margin. FAIL when the observed difference is the margin or worse; NOT_ENOUGH_DATA with `n_needed` when the interval is too wide.

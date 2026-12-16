@@ -13,18 +13,27 @@ Rules:
 
 - Rate checks use the lower Wilson bound, not the point estimate.
 - Latency checks use p95 with linear interpolation, not the mean.
-- Baseline comparison uses the paired McNemar test on the same items, with a
-  Holm correction across all compared metrics. The candidate fails a metric
-  only when it is significantly *worse* (non-inferiority direction).
+- Baseline comparison is a non-inferiority test on the same items. For each
+  metric, the one-sided lower bound (level 1 - alpha) of the difference
+  p_candidate - p_baseline (Newcombe's paired score interval) must be at
+  least ``-margin``: the candidate is at most ``margin`` worse.
+  - PASS: lower bound >= -margin.
+  - FAIL: the observed difference is -margin or worse.
+  - NOT_ENOUGH_DATA: fewer pairs than the minimum, or the observed
+    difference is better than -margin but the interval is too wide to show
+    it. ``details.n_needed`` says about how many items would be enough.
+  Metrics combine by intersection-union: every metric must pass at its own
+  alpha, so no multiplicity correction is necessary. The McNemar p-value is
+  information only.
 """
 
 from collections.abc import Mapping, Sequence
 
 from .gate_models import CheckResult, GateDecision, Verdict
-from .models import McNemarResult
+from .paired import PairedDifference
 from .percentiles import Percentiles
 from .proportions import WilsonScore
-from .significance import HolmCorrection, McNemarTest
+from .significance import McNemarTest
 
 
 class ReleaseGate:
@@ -35,14 +44,17 @@ class ReleaseGate:
         min_n_rate: int = 30,
         min_n_latency: int = 20,
         min_n_paired: int = 30,
+        margin: float = 0.05,
     ) -> None:
+        if not 0 <= margin < 1:
+            raise ValueError("margin must be in [0, 1)")
         self.alpha = alpha
         self.confidence = confidence
         self.min_n_rate = min_n_rate
         self.min_n_latency = min_n_latency
         self.min_n_paired = min_n_paired
+        self.margin = margin
         self._mcnemar = McNemarTest()
-        self._holm = HolmCorrection(alpha)
 
     def rate(
         self, name: str, successes: int, total: int, min_ci_lower: float
@@ -94,39 +106,31 @@ class ReleaseGate:
         baseline: Mapping[str, Sequence[bool]],
         candidate: Mapping[str, Sequence[bool]],
     ) -> list[CheckResult]:
-        """Paired comparison per metric, Holm-corrected across metrics.
+        """One non-inferiority check per metric.
 
         ``baseline[m][i]`` and ``candidate[m][i]`` are the pass/fail results
         of the same item ``i`` for metric ``m``.
         """
-        metrics = [m for m in candidate if m in baseline]
-        results: dict[str, CheckResult] = {}
-        tested: dict[str, McNemarResult] = {}
-        for metric in metrics:
+        results = []
+        for metric in [m for m in candidate if m in baseline]:
             base, cand = baseline[metric], candidate[metric]
             if len(base) != len(cand):
                 raise ValueError(
                     f"metric '{metric}': baseline and candidate differ in length"
                 )
             if len(base) < self.min_n_paired:
-                results[metric] = self._not_enough_data(
-                    self._paired_name(metric),
-                    "paired",
-                    len(base),
-                    self.alpha,
-                    self.min_n_paired,
+                results.append(
+                    self._not_enough_data(
+                        self._paired_name(metric),
+                        "paired",
+                        len(base),
+                        -self.margin,
+                        self.min_n_paired,
+                    )
                 )
             else:
-                tested[metric] = self._mcnemar.run(base, cand)
-
-        holm = self._holm.apply([test.p_value for test in tested.values()])
-        for (metric, test), p_adjusted, rejected in zip(
-            tested.items(), holm.adjusted_p_values, holm.rejected, strict=True
-        ):
-            results[metric] = self._paired_result(
-                metric, test, p_adjusted, rejected, len(baseline[metric])
-            )
-        return [results[metric] for metric in metrics]
+                results.append(self._paired_result(metric, base, cand))
+        return results
 
     @staticmethod
     def decide(checks: Sequence[CheckResult]) -> GateDecision:
@@ -141,31 +145,39 @@ class ReleaseGate:
         return GateDecision(verdict=verdict, checks=list(checks))
 
     def _paired_result(
-        self,
-        metric: str,
-        test: McNemarResult,
-        p_adjusted: float,
-        rejected: bool,
-        n: int,
+        self, metric: str, base: Sequence[bool], cand: Sequence[bool]
     ) -> CheckResult:
-        # effect_size > 0: more items where the baseline passed and the
-        # candidate failed than the opposite.
-        worse = test.effect_size > 0
+        interval = PairedDifference.interval(base, cand, 1 - 2 * self.alpha)
+        if interval.lower >= -self.margin:
+            verdict = Verdict.PASS
+        elif interval.difference <= -self.margin:
+            verdict = Verdict.FAIL
+        else:
+            verdict = Verdict.NOT_ENOUGH_DATA
+        mcnemar = self._mcnemar.run(base, cand)
         return CheckResult(
             name=self._paired_name(metric),
             kind="paired",
-            verdict=Verdict.FAIL if rejected and worse else Verdict.PASS,
-            n=n,
-            observed=p_adjusted,
-            threshold=self.alpha,
+            verdict=verdict,
+            n=interval.n,
+            observed=interval.lower,
+            threshold=-self.margin,
             details={
-                "p_value": test.p_value,
-                "p_adjusted": p_adjusted,
-                "method": test.method,
-                "baseline_only": test.b,
-                "candidate_only": test.c,
-                "effect_size": test.effect_size,
-                "direction": "worse" if worse else "not_worse",
+                "difference": interval.difference,
+                "ci_lower": interval.lower,
+                "ci_upper": interval.upper,
+                "confidence": interval.confidence,
+                "margin": self.margin,
+                "alpha": self.alpha,
+                "n_needed": (
+                    PairedDifference.needed_n(interval, self.margin)
+                    if verdict is Verdict.NOT_ENOUGH_DATA
+                    else None
+                ),
+                "baseline_only": interval.baseline_only,
+                "candidate_only": interval.candidate_only,
+                "mcnemar_p_value": mcnemar.p_value,
+                "direction": "worse" if interval.difference < 0 else "not_worse",
             },
         )
 

@@ -15,6 +15,8 @@ dependencies = [
   "requests",
   "mlflow>=2.15,<3",
   "chromadb==0.5.3",
+  # chromadb 0.5.3 calls Tokenizer.enable_truncation, which tokenizers 1.0 removed.
+  "tokenizers>=0.13.2,<1",
   "langchain>=0.3,<0.4",
   "langgraph>=0.2,<0.3",
   "langchain-text-splitters>=0.2.0",
