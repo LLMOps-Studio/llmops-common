@@ -220,3 +220,7 @@ pytest tests/ -v
 - [ ] `tracing/langfuse_tracer.py` (alongside Review Lab's integration)
 - [ ] Complete type annotations and make `mypy` required in CI
 - [ ] Publish to PyPI (or GitHub Packages) so other labs can depend on a real `pip install evenbeam-sdk`
+
+## License
+
+Evenbeam is licensed under the Apache License 2.0. Versions released before 2026-12-21 were published under the MIT License. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
