@@ -2,7 +2,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from llmops_common.client.ollama_client import OllamaClient
+from evenbeam_sdk.client.ollama_client import OllamaClient
 
 
 @pytest.fixture
@@ -71,7 +71,7 @@ def test_chat_success(mock_post, ollama_client):
 
 
 def test_ollama_client_sends_gateway_key(monkeypatch):
-    from llmops_common.config.settings import settings
+    from evenbeam_sdk.config.settings import settings
 
     monkeypatch.setattr(settings, "LLM_API_KEY", "llk_test")
     client = OllamaClient(host="http://gw:8080")
@@ -82,7 +82,7 @@ def test_ollama_client_sends_gateway_key(monkeypatch):
 
 
 def test_openai_client_maps_options_and_usage():
-    from llmops_common.client.openai_client import OpenAIClient
+    from evenbeam_sdk.client.openai_client import OpenAIClient
 
     client = OpenAIClient(base_url="http://gw:8080/v1", api_key="llk_x")
     resp = MagicMock(status_code=200)
@@ -106,7 +106,7 @@ def test_openai_client_maps_options_and_usage():
 
 
 def test_openai_client_429_is_clear():
-    from llmops_common.client.openai_client import OpenAIClient
+    from evenbeam_sdk.client.openai_client import OpenAIClient
 
     client = OpenAIClient(base_url="http://gw/v1", api_key="")
     resp = MagicMock(status_code=429, text="slow")
@@ -118,16 +118,16 @@ def test_openai_client_429_is_clear():
 
 
 def test_factory_gateway(monkeypatch):
-    from llmops_common.client.factory import get_llm_client
-    from llmops_common.client.openai_client import OpenAIClient
+    from evenbeam_sdk.client.factory import get_llm_client
+    from evenbeam_sdk.client.openai_client import OpenAIClient
 
     monkeypatch.setenv("LLM_PROVIDER", "gateway")
     assert isinstance(get_llm_client(), OpenAIClient)
 
 
 def test_langchain_kwargs(monkeypatch):
-    from llmops_common.client.auth import GatewayAuth
-    from llmops_common.config.settings import settings
+    from evenbeam_sdk.client.auth import GatewayAuth
+    from evenbeam_sdk.config.settings import settings
 
     monkeypatch.setattr(settings, "LLM_API_KEY", "")
     assert GatewayAuth.langchain_ollama_kwargs() == {}

@@ -2,7 +2,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from llmops_common.vectorstore.chroma_client import ChromaClient
+from evenbeam_sdk.vectorstore.chroma_client import ChromaClient
 
 
 @pytest.fixture

@@ -2,9 +2,9 @@ import random
 
 import pytest
 
-from llmops_common.stats.paired import PairedDifference
-from llmops_common.stats.proportions import WilsonScore
-from llmops_common.stats.significance import HolmCorrection, McNemarTest
+from evenbeam_sdk.stats.paired import PairedDifference
+from evenbeam_sdk.stats.proportions import WilsonScore
+from evenbeam_sdk.stats.significance import HolmCorrection, McNemarTest
 
 
 class TestWilsonScoreInterval:
@@ -136,11 +136,11 @@ class TestDeprecatedAliases:
     """The labs still import the old names until phase C."""
 
     def test_old_names_still_work(self):
-        from llmops_common.stats.proportions import (
+        from evenbeam_sdk.stats.proportions import (
             format_proportion_with_ci,
             wilson_score_interval,
         )
-        from llmops_common.stats.significance import mcnemar_test
+        from evenbeam_sdk.stats.significance import mcnemar_test
 
         assert wilson_score_interval(95, 100) == WilsonScore.interval(95, 100)
         assert format_proportion_with_ci(95, 100) == WilsonScore.format(95, 100)

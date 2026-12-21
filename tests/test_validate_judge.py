@@ -1,6 +1,6 @@
 import pytest
 
-from llmops_common.eval.validate_judge import (
+from evenbeam_sdk.eval.validate_judge import (
     LABELING_CSV_FIELDS,
     bin_continuous_score,
     build_validation_report,

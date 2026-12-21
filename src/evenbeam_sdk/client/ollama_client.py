@@ -2,7 +2,7 @@ from typing import Any
 
 import requests
 
-from llmops_common.config.settings import settings
+from evenbeam_sdk.config.settings import settings
 
 from .auth import GatewayAuth
 from .base import BaseLLMClient

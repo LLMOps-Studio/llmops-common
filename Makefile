@@ -1,6 +1,6 @@
 .PHONY: setup env format lint test clean
 
-ENV_NAME = llmops-common
+ENV_NAME = evenbeam-sdk
 
 setup:
 	@echo "Creating micromamba environment..."

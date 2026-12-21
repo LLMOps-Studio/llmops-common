@@ -3,10 +3,10 @@ from unittest.mock import MagicMock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from llmops_common.observability.instrumentation import instrument_app
+from evenbeam_sdk.observability.instrumentation import instrument_app
 
 
-@patch("llmops_common.observability.instrumentation.Instrumentator")
+@patch("evenbeam_sdk.observability.instrumentation.Instrumentator")
 def test_instrument_app_wires_instrument_and_expose(mock_instrumentator_cls):
     """instrument_app() should call .instrument(app).expose(app) and return the instrumentator."""
     mock_instrumentator = MagicMock()

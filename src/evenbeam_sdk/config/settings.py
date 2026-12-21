@@ -24,7 +24,7 @@ _configure_env()
 
 
 class Settings(BaseModel):
-    """Global configuration registry for all LLMOps laboratory environments."""
+    """Global configuration registry for all Evenbeam laboratory environments."""
 
     # LLM gateway. LLM_PROVIDER=openai sends calls to LLM_BASE_URL (OpenAI
     # format). LLM_API_KEY is sent as a Bearer token by every client, so that
@@ -41,7 +41,7 @@ class Settings(BaseModel):
     # MLflow
     MLFLOW_TRACKING_URI: str = os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
     MLFLOW_DEFAULT_EXPERIMENT: str = os.getenv(
-        "MLFLOW_DEFAULT_EXPERIMENT", "llmops_labs"
+        "MLFLOW_DEFAULT_EXPERIMENT", "evenbeam_labs"
     )
 
     # ChromaDB (container port; the host port is set in the platform .env)

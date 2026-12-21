@@ -2,9 +2,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from llmops_common.client.models import TokenUsage
-from llmops_common.client.ollama_client import OllamaClient
-from llmops_common.eval.evaluator import LLMEvaluator
+from evenbeam_sdk.client.models import TokenUsage
+from evenbeam_sdk.client.ollama_client import OllamaClient
+from evenbeam_sdk.eval.evaluator import LLMEvaluator
 
 
 @pytest.fixture

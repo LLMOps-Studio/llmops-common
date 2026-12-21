@@ -2,7 +2,7 @@
 
 ## Why this exists
 
-`LLMEvaluator` (`llmops_common/eval/evaluator.py`) asks a local Ollama model
+`LLMEvaluator` (`evenbeam_sdk/eval/evaluator.py`) asks a local Ollama model
 to score another model's output on faithfulness and relevance, as a
 continuous `[0, 1]` value. Until now, nothing checked whether this judge's
 scores actually agree with a human's judgment — the judge was trusted by
@@ -24,7 +24,7 @@ judge's raw `[0, 1]` score is a valid *absolute* measurement of quality —
 only that a threshold-based reading of it correlates with human agreement.
 
 Standard interpretation (Landis & Koch, 1977), applied by
-`llmops_common.eval.validate_judge.interpret_kappa()`:
+`evenbeam_sdk.eval.validate_judge.interpret_kappa()`:
 
 | κ range | Interpretation |
 |---|---|
@@ -43,7 +43,7 @@ their own.
 
 ## Workflow
 
-The full workflow lives in `llmops_common.eval.validate_judge` (the kappa
+The full workflow lives in `evenbeam_sdk.eval.validate_judge` (the kappa
 math) and `scripts/validate_judge_labeling.py` (a CLI wrapper around it —
 no new UI needed).
 

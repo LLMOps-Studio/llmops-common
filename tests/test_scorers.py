@@ -1,8 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from llmops_common.eval.scorer_models import ScorerConfig
-from llmops_common.eval.scorers import AnswerScorer
+from evenbeam_sdk.eval.scorer_models import ScorerConfig
+from evenbeam_sdk.eval.scorers import AnswerScorer
 
 
 class TestAnswerScorer:
