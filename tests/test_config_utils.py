@@ -1,15 +1,15 @@
 import time
 
-from llmops_common.config.settings import settings
-from llmops_common.tracing.console_tracer import trace_span
-from llmops_common.utils.timer import timing_context
+from evenbeam_sdk.config.settings import settings
+from evenbeam_sdk.tracing.console_tracer import trace_span
+from evenbeam_sdk.utils.timer import timing_context
 
 
 def test_global_settings_load():
     """Verify that configuration fallbacks deploy properly."""
     assert "http" in settings.OLLAMA_HOST
     assert settings.CHROMA_PORT == 8000
-    assert "llmops" in settings.MLFLOW_DEFAULT_EXPERIMENT
+    assert "evenbeam" in settings.MLFLOW_DEFAULT_EXPERIMENT
 
 
 def test_timing_context_precision():

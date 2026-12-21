@@ -1,7 +1,7 @@
 [project]
-name = "llmops-common"
+name = "evenbeam-sdk"
 version = "0.1.0"
-description = "Shared LLMOps SDK for all labs"
+description = "Evenbeam SDK: the shared Python library of the Evenbeam labs (model clients, evaluation, statistics, metrics)."
 requires-python = ">=3.11"
 authors = [
   { name = "Muhammet Ali Varlik", email = "iletisim.muhammetalivarlik@gmail.com" }

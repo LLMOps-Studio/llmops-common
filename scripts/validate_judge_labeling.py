@@ -27,7 +27,7 @@ import json
 import sys
 from pathlib import Path
 
-from llmops_common.eval.validate_judge import (
+from evenbeam_sdk.eval.validate_judge import (
     build_validation_report,
     read_labeled_csv,
     sample_for_labeling,

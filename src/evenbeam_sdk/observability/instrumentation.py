@@ -8,7 +8,7 @@ def instrument_app(app: FastAPI) -> Instrumentator:
     requests) to a FastAPI app and expose them at /metrics.
 
     Usage:
-        from llmops_common.observability.instrumentation import instrument_app
+        from evenbeam_sdk.observability.instrumentation import instrument_app
 
         app = FastAPI()
         instrument_app(app)

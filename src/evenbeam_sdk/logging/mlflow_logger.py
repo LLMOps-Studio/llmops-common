@@ -3,7 +3,7 @@ from typing import Any
 
 import mlflow
 
-from llmops_common.config.settings import settings
+from evenbeam_sdk.config.settings import settings
 
 
 class MLflowLogger:

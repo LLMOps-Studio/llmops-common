@@ -1,8 +1,8 @@
 import pytest
 
-from llmops_common.stats.gate_models import Verdict
-from llmops_common.stats.percentiles import Percentiles
-from llmops_common.stats.release_gate import ReleaseGate
+from evenbeam_sdk.stats.gate_models import Verdict
+from evenbeam_sdk.stats.percentiles import Percentiles
+from evenbeam_sdk.stats.release_gate import ReleaseGate
 
 
 @pytest.fixture

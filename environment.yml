@@ -1,4 +1,4 @@
-name: llmops-common
+name: evenbeam-sdk
 
 channels:
   - conda-forge

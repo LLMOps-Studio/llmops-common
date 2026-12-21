@@ -1,4 +1,4 @@
-"""OpenAI-compatible chat client (the LLMOps gateway, vLLM, Groq, OpenAI).
+"""OpenAI-compatible chat client (the Evenbeam gateway, vLLM, Groq, OpenAI).
 
 ``options`` accepts the Ollama option names that the labs already use, so a
 lab can switch provider with only ``LLM_PROVIDER=openai``:
@@ -10,7 +10,7 @@ from typing import Any
 
 import requests
 
-from llmops_common.config.settings import settings
+from evenbeam_sdk.config.settings import settings
 
 from .auth import GatewayAuth
 from .base import BaseLLMClient

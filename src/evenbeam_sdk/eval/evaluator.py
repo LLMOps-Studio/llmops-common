@@ -1,8 +1,8 @@
 import re
 import time
 
-from llmops_common.client.ollama_client import OllamaClient
-from llmops_common.config.settings import settings
+from evenbeam_sdk.client.ollama_client import OllamaClient
+from evenbeam_sdk.config.settings import settings
 
 from .models import JudgeUsage
 

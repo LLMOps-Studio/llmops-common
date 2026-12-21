@@ -1,8 +1,8 @@
-"""Authentication for calls through llmops-gateway."""
+"""Authentication for calls through evenbeam-gateway."""
 
 from typing import Any
 
-from llmops_common.config.settings import settings
+from evenbeam_sdk.config.settings import settings
 
 
 class GatewayAuth:

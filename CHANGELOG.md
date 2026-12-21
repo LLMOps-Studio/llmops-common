@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Renamed to Evenbeam: the repository is `evenbeam-sdk` (was `llmops-common`), the package is `evenbeam_sdk` (was `llmops_common`). The default MLflow experiment is `evenbeam_labs`.
+
 ## 0.1.0 (Stage 1: one person, one agent)
 
 ### Added

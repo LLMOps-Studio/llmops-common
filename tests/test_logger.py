@@ -2,7 +2,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from llmops_common.logging.mlflow_logger import MLflowLogger
+from evenbeam_sdk.logging.mlflow_logger import MLflowLogger
 
 
 @pytest.fixture

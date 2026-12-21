@@ -1,6 +1,17 @@
-# 🧩 llmops-common
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evenbeam/evenbeam/main/docs/brand/evenbeam-logo-dark.svg">
+    <img alt="Evenbeam" src="https://raw.githubusercontent.com/evenbeam/evenbeam/main/docs/brand/evenbeam-logo.svg" height="72">
+  </picture>
+</p>
 
-**The shared Python SDK used by every laboratory in the LLMOps Labs ecosystem.**
+# evenbeam-sdk
+
+> Part of **[Evenbeam](https://github.com/evenbeam/evenbeam)**: open-source platform to build, evaluate and safely ship LLM agents.
+
+_Formerly llmops-common._
+
+**The shared Python SDK used by every laboratory in the Evenbeam labs ecosystem.**
 
 ![Status](https://img.shields.io/badge/Status-Active-brightgreen)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
@@ -11,10 +22,10 @@
 ## Recent Updates
 
 - **2026-12** — The release gate compares a candidate with its baseline by a non-inferiority test. `stats/paired.py` gives Newcombe's score interval for the difference of two paired rates. A metric passes when the one-sided lower bound is at least `-margin`. A metric whose interval is too wide gives `NOT_ENOUGH_DATA` and `n_needed`, the approximate number of items that is enough. Metrics combine by intersection-union; Holm stays for leaderboards. `LLMEvaluator.usage` counts the calls, time and tokens of the judge model.
-- **2026-12** — Removed `ui/` (`tokens.json`, `inject_theme()`). The labs have no Streamlit apps now: the React UI in `llmops-studio-ui` is the only UI and keeps the design tokens.
+- **2026-12** — Removed `ui/` (`tokens.json`, `inject_theme()`). The labs have no Streamlit apps now: the React UI in `evenbeam-ui` is the only UI and keeps the design tokens.
 - **2026-07** — Added `eval/validate_judge.py` — Cohen's kappa between `LLMEvaluator`'s judge scores and real human labels, plus a sample → label → report CLI workflow (`scripts/validate_judge_labeling.py`). See [`docs/judge_validation.md`](docs/judge_validation.md).
 - **2026-07** — Added `stats/` — a Wilson score interval, a paired McNemar's test, and a Holm-Bonferroni correction, so proportion metrics and model-vs-model comparisons across labs stop being reported as bare percentages with no interval or significance test.
-- **2026-07** — Added `observability/instrumentation.py`'s `instrument_app()` — a one-line Prometheus instrumentation helper every lab calls to expose real `/metrics`, feeding `llmops-platform`'s Prometheus/Grafana stack.
+- **2026-07** — Added `observability/instrumentation.py`'s `instrument_app()` — a one-line Prometheus instrumentation helper every lab calls to expose real `/metrics`, feeding `evenbeam-platform`'s Prometheus/Grafana stack.
 - **2026-07** — Added the `BaseLLMClient` abstract interface; `OllamaClient` and `OpenAIClient` now share the same contract, selected at runtime via `get_llm_client()` and the `LLM_PROVIDER` env var.
 - **2026-07** — Added `ui/tokens.json` + `inject_theme()` so every lab shares the same color/theme contract.
 - **2026-07** — Fixed a `ChromaClient` port inconsistency and pinned a `posthog` version mismatch that was throwing telemetry errors.
@@ -26,19 +37,19 @@
 
 If each of the five laboratories (RAG Benchmark, PromptOps, Schema, Review, Memory) re-implemented "how do I call Ollama", "how do I connect to Chroma", "how do I log to MLflow" independently, both code duplication and inconsistency (a 60s timeout in one lab, 300s in another) would be inevitable.
 
-`llmops-common` centralizes that shared engineering layer **in one place**. When a lab writes:
+`evenbeam-sdk` centralizes that shared engineering layer **in one place**. When a lab writes:
 
 ```python
-from llmops_common.client.factory import get_llm_client
-from llmops_common.logging.mlflow_logger import MLflowLogger
-from llmops_common.eval.evaluator import LLMEvaluator
+from evenbeam_sdk.client.factory import get_llm_client
+from evenbeam_sdk.logging.mlflow_logger import MLflowLogger
+from evenbeam_sdk.eval.evaluator import LLMEvaluator
 
 client = get_llm_client()          # Ollama or OpenAI — decided by env
 logger = MLflowLogger("my_experiment")
 evaluator = LLMEvaluator(client=client)
 ```
 
-...it never has to think about which model host to connect to, which timeout to use, how to log to MLflow, or how to score an LLM's output. This package handles the "boring but critical" infrastructure layer of LLMOps so each lab can focus on its actual problem (RAG optimization, prompt regression, etc.).
+...it never has to think about which model host to connect to, which timeout to use, how to log to MLflow, or how to score an LLM's output. This package handles the "boring but critical" infrastructure layer of Evenbeam so each lab can focus on its actual problem (RAG optimization, prompt regression, etc.).
 
 ---
 
@@ -149,7 +160,7 @@ The `trace_span` decorator in `console_tracer.py` prints when a function starts/
 
 ### `observability/` — one-line Prometheus instrumentation
 
-**Problem:** `llmops-platform`'s Prometheus/Grafana stack can only show real
+**Problem:** `evenbeam-platform`'s Prometheus/Grafana stack can only show real
 data if every lab actually exposes a `/metrics` endpoint — but re-wiring
 `prometheus_client`/`prometheus-fastapi-instrumentator` by hand in every lab
 means five slightly different implementations instead of one shared
@@ -161,7 +172,7 @@ each lab's FastAPI app:
 
 ```python
 from fastapi import FastAPI
-from llmops_common.observability.instrumentation import instrument_app
+from evenbeam_sdk.observability.instrumentation import instrument_app
 
 app = FastAPI()
 instrument_app(app)
@@ -169,7 +180,7 @@ instrument_app(app)
 
 This gives the app standard HTTP metrics (request count, latency
 histogram, in-progress requests) and a real `/metrics` endpoint for free,
-scraped by `llmops-platform`'s Prometheus over the Docker network. A lab
+scraped by `evenbeam-platform`'s Prometheus over the Docker network. A lab
 that wants its own domain-specific metrics (e.g. schema-lab's extraction
 success rate) still defines those separately with `prometheus_client`
 alongside this — `instrument_app()` only covers the generic HTTP layer.
@@ -208,4 +219,4 @@ pytest tests/ -v
 - [ ] Real implementation of `OpenAIClient` (currently scaffolded)
 - [ ] `tracing/langfuse_tracer.py` (alongside Review Lab's integration)
 - [ ] Complete type annotations and make `mypy` required in CI
-- [ ] Publish to PyPI (or GitHub Packages) so other labs can depend on a real `pip install llmops-common`
+- [ ] Publish to PyPI (or GitHub Packages) so other labs can depend on a real `pip install evenbeam-sdk`
